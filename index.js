@@ -2,6 +2,7 @@
 const todoInput = document.getElementById("todoInput");
 const addBtn = document.getElementById("addBtn");
 const ul = document.getElementById("todoList");
+const todoDate = document.getElementById("todoDate");
 const todoItems = JSON.parse(localStorage.getItem("todo") || "[]");
 document.addEventListener("DOMContentLoaded", () => {
     addList(todoItems);
@@ -11,34 +12,52 @@ function addList(lis) {
     lis.forEach((list, index) => {
         const li = document.createElement("li");
         li.classList.add("todoLi");
-        li.innerText = list.title;
-        const deleteBtn = document.createElement("button");
-        deleteBtn.classList.add("deleteBtn");
-        deleteBtn.innerText = "Delete";
-        deleteBtn.setAttribute("data-index", index.toString());
-        li.append(deleteBtn);
-        ul.append(li);
+        li.innerHTML = `
+      <input type="checkbox" data-index="${index}" ${list.isDone ? "checked" : ""} />
+
+      <span style="text-decoration:${list.isDone ? "line-through" : "none"}">
+        ${list.title} - ${list.dueDate}
+      </span>
+
+      <button data-index="${index}">Delete</button>
+    `;
+        ul.appendChild(li);
     });
 }
 addBtn.addEventListener("click", (e) => {
     e.preventDefault();
+    if (!todoInput.value || !todoDate.value)
+        return;
     const obj = {
         title: todoInput.value,
+        dueDate: todoDate.value,
         isDone: false
     };
     todoItems.push(obj);
     localStorage.setItem("todo", JSON.stringify(todoItems));
     addList(todoItems);
     todoInput.value = "";
+    todoDate.value = "";
 });
 ul.addEventListener("click", (e) => {
-    const li = e.target.closest("li");
-    if (!li)
+    const target = e.target;
+    // CHECKBOX TOGGLE
+    if (target instanceof HTMLInputElement && target.type === "checkbox") {
+        const index = Number(target.getAttribute("data-index"));
+        const item = todoItems[index];
+        if (!item)
+            return;
+        item.isDone = target.checked;
+        localStorage.setItem("todo", JSON.stringify(todoItems));
+        addList(todoItems);
         return;
-    const button = e.target;
-    const index = Number(button.getAttribute("data-index"));
-    todoItems.splice(index, 1);
-    localStorage.setItem("todo", JSON.stringify(todoItems));
-    addList(todoItems);
+    }
+    // DELETE BUTTON
+    if (target instanceof HTMLButtonElement) {
+        const index = Number(target.getAttribute("data-index"));
+        todoItems.splice(index, 1);
+        localStorage.setItem("todo", JSON.stringify(todoItems));
+        addList(todoItems);
+    }
 });
 //# sourceMappingURL=index.js.map

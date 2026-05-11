@@ -1,58 +1,88 @@
 const todoInput=document.getElementById("todoInput") as HTMLInputElement
 const addBtn=document.getElementById("addBtn") as HTMLButtonElement
 const ul = document.getElementById("todoList") as HTMLUListElement
-type todo={
-   title:string,
-   isDone:boolean
-}
+const todoDate = document.getElementById("todoDate") as HTMLInputElement;
 
-const todoItems:todo[]=JSON.parse(localStorage.getItem("todo") || "[]")
+type Todo = {
+  title: string;
+  dueDate: string;
+  isDone: boolean;
+};
+
+const todoItems:Todo[]=JSON.parse(localStorage.getItem("todo") || "[]")
 
 document.addEventListener("DOMContentLoaded",()=>{
   addList(todoItems)
 })
 
-function addList(lis:todo[]){
- 
-  ul.innerHTML=""
-   lis.forEach((list,index) => {
-     const li=document.createElement("li")
-     li.classList.add("todoLi") 
-     li.innerText=list.title 
+function addList(lis: Todo[]) {
+  ul.innerHTML = "";
 
-     const deleteBtn=document.createElement("button") 
-     deleteBtn.classList.add("deleteBtn")
-     deleteBtn.innerText="Delete"
-      deleteBtn.setAttribute("data-index", index.toString());
-     
-     li.append(deleteBtn)
-     ul.append(li)
+  lis.forEach((list, index) => {
+    const li = document.createElement("li");
+    li.classList.add("todoLi");
+
+    li.innerHTML = `
+      <input type="checkbox" data-index="${index}" ${list.isDone ? "checked" : ""} />
+
+      <span style="text-decoration:${list.isDone ? "line-through" : "none"}">
+        ${list.title} - ${list.dueDate}
+      </span>
+
+      <button data-index="${index}">Delete</button>
+    `;
+
+    ul.appendChild(li);
   });
-  
 }
 
 
-addBtn.addEventListener("click",(e)=>{
-  e.preventDefault()
+addBtn.addEventListener("click", (e) => {
+  e.preventDefault();
 
-  const obj:todo={
-    title:todoInput.value,
-    isDone:false
+  if (!todoInput.value || !todoDate.value) return;
+
+  const obj: Todo = {
+    title: todoInput.value,
+    dueDate: todoDate.value,
+    isDone: false
+  };
+
+  todoItems.push(obj);
+
+  localStorage.setItem("todo", JSON.stringify(todoItems));
+
+  addList(todoItems);
+
+  todoInput.value = "";
+  todoDate.value = "";
+});
+
+ul.addEventListener("click", (e) => {
+  const target = e.target as HTMLElement;
+
+  // CHECKBOX TOGGLE
+  if (target instanceof HTMLInputElement && target.type === "checkbox") {
+    const index = Number(target.getAttribute("data-index"));
+    const item = todoItems[index];
+
+    if (!item) return;
+
+    item.isDone = target.checked;
+
+    localStorage.setItem("todo", JSON.stringify(todoItems));
+    addList(todoItems);
+    return;
   }
-  todoItems.push(obj)
-  localStorage.setItem("todo",JSON.stringify(todoItems))
-  addList(todoItems)
-  todoInput.value=""
-})
 
-ul.addEventListener("click",(e)=>{
-  const li=(e.target as HTMLElement).closest("li")
-  if(!li) return
+  // DELETE BUTTON
+  if (target instanceof HTMLButtonElement) {
+    const index = Number(target.getAttribute("data-index"));
 
-  const button=e.target as HTMLElement
-  const index=Number(button.getAttribute("data-index"))
-  todoItems.splice(index,1)
-  localStorage.setItem("todo",JSON.stringify(todoItems))
-  addList(todoItems)
-})
+    todoItems.splice(index, 1);
+
+    localStorage.setItem("todo", JSON.stringify(todoItems));
+    addList(todoItems);
+  }
+});
 
